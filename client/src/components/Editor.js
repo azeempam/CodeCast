@@ -7,7 +7,7 @@ import "codemirror/lib/codemirror.css";
 import CodeMirror from "codemirror";
 import { ACTIONS } from "../Actions";
 
-function Editor({ socketRef, roomId, onCodeChange }) {
+function Editor({ socketRef, roomId, onCodeChange, code }) {
   const editorRef = useRef(null);
   useEffect(() => {
     const init = async () => {
@@ -24,7 +24,6 @@ function Editor({ socketRef, roomId, onCodeChange }) {
       // for sync the code
       editorRef.current = editor;
 
-      editor.setSize(null, "100%");
       editorRef.current.on("change", (instance, changes) => {
         // console.log("changes", instance ,  changes );
         const { origin } = changes;
@@ -40,7 +39,13 @@ function Editor({ socketRef, roomId, onCodeChange }) {
     };
 
     init();
-  }, []);
+  }, [roomId, socketRef]);
+
+  useEffect(() => {
+    if (editorRef.current && code !== editorRef.current.getValue()) {
+      editorRef.current.setValue(code || "");
+    }
+  }, [code]);
 
   // data receive from server
   useEffect(() => {
@@ -52,9 +57,11 @@ function Editor({ socketRef, roomId, onCodeChange }) {
       });
     }
     return () => {
-      socketRef.current.off(ACTIONS.CODE_CHANGE);
+      if (socketRef.current) {
+        socketRef.current.off(ACTIONS.CODE_CHANGE);
+      }
     };
-  }, [socketRef.current]);
+  }, [socketRef]);
 
   return (
     <div style={{ height: "600px" }}>
